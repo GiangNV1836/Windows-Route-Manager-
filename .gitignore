@@ -1,0 +1,5 @@
+/dist/
+/config.json
+/config.json.tmp
+/WebView2Data/
+*.exe

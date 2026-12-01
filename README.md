@@ -1,1 +1,40 @@
-# Windows-Route-Manager-
+# Windows Route Manager & Analyzer
+
+Go desktop app for safely viewing and managing Windows routes. The UI is
+embedded in the executable and hosted in a native WebView2 window; its local
+API listens only on `127.0.0.1`.
+
+## Build a portable Windows executable
+
+Requirements: Go 1.24+ and the Microsoft Edge WebView2 Runtime on the target
+Windows 10/11 computer. The runtime is supplied by Windows/Edge and is not
+bundled into the application executable.
+
+```sh
+go test ./...
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/WinRouteManagerPortable.exe ./cmd/winroute
+```
+
+The executable contains the Go application, frontend, and WebView2 loader.
+On first run it creates `config.json` and `WebView2Data/` beside the executable;
+keep the folder writable for portable settings and WebView2 data.
+
+## Safety and operation
+
+- `ADD`, `CHANGE`, and `DELETE` request Administrator permission through UAC
+  when the app is not already elevated. Validated arguments are passed directly
+  to `route.exe`, never through a command shell.
+- Commands containing `-f` are marked dangerous and rejected by the backend.
+  Wildcard route deletion is also blocked.
+- Interface and route scans use Windows networking PowerShell cmdlets and
+  `route.exe`; the application does not need internet access.
+- Route-origin labels use `Get-NetRoute` protocol metadata where an exact
+  interface/route match is available. `On-link`, a gateway IP, or persistence
+  alone does not identify who created a route; ambiguous cases are labeled
+  unknown rather than guessed. Special destination categories describe address
+  ranges, not route authorship.
+- Saved commands, theme, and window placement are stored in adjacent
+  `config.json`.
+
+The supplied HTML files were design references only and are not required at
+runtime; the production UI is embedded at build time.
