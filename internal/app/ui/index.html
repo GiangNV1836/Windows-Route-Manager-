@@ -8,6 +8,7 @@
 :root{color-scheme:dark;--bg:#0f172a;--card:#1e293b;--input:#0b1120;--hover:#334155;--bd:#334155;--control-bd:#475569;--tx:#f8fafc;--muted:#94a3b8;--faint:#64748b;--blue:#2563eb;--blue-text:#60a5fa;--blue-soft:#3b82f633;--green:#047857;--green-text:#34d399;--green-soft:#10b98133;--orange:#b45309;--orange-text:#fbbf24;--orange-soft:#f59e0b22;--red:#ef4444;--red-text:#f87171;--red-soft:#ef44441a;--red-border:#ef444466;--purple:#8b5cf6;--purple-text:#c4b5fd;--purple-soft:#8b5cf633;--neutral-soft:#94a3b833;--neutral-text:#cbd5e1;--shadow:0 8px 18px #0005}
 [data-theme=light]{color-scheme:light;--bg:#f1f5f9;--card:#fff;--input:#f8fafc;--hover:#e2e8f0;--bd:#cbd5e1;--control-bd:#7c8da3;--tx:#0f172a;--muted:#475569;--faint:#64748b;--blue:#1d4ed8;--blue-text:#1d4ed8;--blue-soft:#dbeafe;--green:#047857;--green-text:#047857;--green-soft:#dcfce7;--orange:#b45309;--orange-text:#92400e;--orange-soft:#fef3c7;--red:#b91c1c;--red-text:#b91c1c;--red-soft:#fee2e2;--red-border:#b91c1c66;--purple:#6d28d9;--purple-text:#6d28d9;--purple-soft:#ede9fe;--neutral-soft:#e2e8f0;--neutral-text:#475569;--shadow:0 4px 8px #0001}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+.app-topbar{position:sticky;top:0;z-index:50;background:var(--bg);box-shadow:0 6px 16px #0002}
 header{background:var(--card);border-bottom:1px solid var(--bd);padding:13px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
 .brand{display:flex;align-items:center;gap:12px}.logo{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:#fff;font:bold 14px Consolas,monospace;background:linear-gradient(135deg,var(--blue),var(--purple))}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
 .head-actions,.row,.toolbar,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -17,6 +18,7 @@ button,select,input,textarea{font:inherit}button{cursor:pointer;border:1px solid
 .outline{background:transparent;border-color:var(--control-bd);color:var(--tx)}.success{background:var(--green)}.warn{background:var(--orange);color:#fff}.danger{background:var(--red-soft);color:var(--red-text);border-color:var(--red-border)}.small{padding:5px 10px;min-height:30px;font-size:12px}
 .tab{background:var(--card);border:1px solid var(--control-bd);color:var(--muted);white-space:nowrap}.tab.active{background:var(--blue);border-color:var(--blue);color:white}
 main{max-width:1450px;margin:auto;padding:20px 22px 36px}.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(350px,.9fr);gap:18px}.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px;box-shadow:var(--shadow);margin-bottom:18px;min-width:0}
+.app-footer{max-width:1450px;margin:0 auto;padding:12px 22px 18px;border-top:1px solid var(--bd);color:var(--muted);font-size:12px;text-align:center}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--bd);padding-bottom:11px;margin-bottom:14px}.title{font-size:16px;font-weight:700}
 details#adapter-card.card{padding:12px 18px}details#adapter-card>.card-toggle{cursor:pointer;list-style:none;padding:0 0 12px;margin:0 0 12px;border:0;border-bottom:1px solid var(--bd);background:transparent}details#adapter-card>.card-toggle::-webkit-details-marker{display:none}details#adapter-card>.card-toggle::after{content:""}details#adapter-card>.card-toggle .toggle-cue{display:inline-flex;align-items:center;gap:8px;flex-shrink:0;padding:5px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--input);color:var(--muted);font-size:12px;font-weight:600;line-height:1.2;transition:background-color .15s,border-color .15s,color .15s}details#adapter-card>.card-toggle:hover .toggle-cue{background:var(--blue-soft);border-color:var(--blue);color:var(--blue-text)}details#adapter-card>.card-toggle .toggle-cue::before{content:"Thu gọn"}details#adapter-card>.card-toggle .toggle-cue::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-4px}details#adapter-card:not([open]){padding-top:14px;padding-bottom:14px}details#adapter-card:not([open])>.card-toggle{padding-bottom:0;margin-bottom:0;border-bottom:0}details#adapter-card:not([open])>.card-toggle .toggle-cue::before{content:"Mở rộng"}details#adapter-card:not([open])>.card-toggle .toggle-cue::after{transform:rotate(-45deg);margin-top:0}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}label{color:var(--muted);font-size:13px;font-weight:600}.hint,.sub{font-size:11px;color:var(--faint)}.sub{line-height:1.4}
@@ -35,6 +37,7 @@ code,.mono{font-family:Consolas,"Courier New",monospace;color:var(--blue-text)}.
 </style>
 </head>
 <body>
+<div class="app-topbar">
 <header>
  <div class="brand"><div class="logo"><svg class="brand-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 16h8m2 0 7-7m-7 9 7 7" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="16" r="3.2" fill="white"/><circle cx="25" cy="7" r="3.2" fill="white"/><circle cx="25" cy="25" r="3.2" fill="white"/></svg></div><div><h1>Windows Route Manager &amp; Analyzer</h1><p>Tạo lệnh, quét và phân tích định tuyến Windows — offline</p></div></div>
  <div class="head-actions"><span class="pill" id="server-status">Đang kết nối...</span><button class="success small" id="scan-now">⟳ Quét lại</button><button class="outline small" id="theme-toggle">◐ Sáng / Tối</button><button class="outline small" id="quit">Thoát</button></div>
@@ -45,6 +48,7 @@ code,.mono{font-family:Consolas,"Courier New",monospace;color:var(--blue-text)}.
  <button class="tab" data-tab="scan">📋 Card mạng &amp; Route</button>
  <button class="tab" data-tab="saved">💾 Đã lưu (<span id="saved-count">0</span>)</button>
 </nav>
+</div>
 <main>
 <section class="panel active" id="panel-builder"><div class="grid">
  <div class="card">
@@ -105,7 +109,9 @@ code,.mono{font-family:Consolas,"Courier New",monospace;color:var(--blue-text)}.
  </div>
 </section>
 <section class="panel" id="panel-saved"><div class="card"><div class="card-head"><span class="title">💾 Lệnh đã lưu</span><div class="toolbar"><button class="outline small" id="export-all">Xuất .BAT</button><button class="danger small" id="clear-saved">Xóa tất cả</button></div></div><div class="table-wrap"><table><thead><tr><th>Thao tác</th><th>Lệnh</th><th>Ghi chú</th><th></th></tr></thead><tbody id="saved-rows"></tbody></table></div><div class="empty" id="saved-empty">Chưa có lệnh nào được lưu.</div></div></section>
-</main><div id="toast"></div>
+</main>
+<footer class="app-footer">Author &amp; Developed by Nguyễn Văn Giang</footer>
+<div id="toast"></div>
 <script>
 (() => {
 "use strict";
