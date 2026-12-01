@@ -8,12 +8,12 @@
 :root{color-scheme:dark;--bg:#0f172a;--card:#1e293b;--input:#0b1120;--hover:#334155;--bd:#334155;--control-bd:#475569;--tx:#f8fafc;--muted:#94a3b8;--faint:#64748b;--blue:#2563eb;--blue-text:#60a5fa;--blue-soft:#3b82f633;--green:#047857;--green-text:#34d399;--green-soft:#10b98133;--orange:#b45309;--orange-text:#fbbf24;--orange-soft:#f59e0b22;--red:#ef4444;--red-text:#f87171;--red-soft:#ef44441a;--red-border:#ef444466;--purple:#8b5cf6;--purple-text:#c4b5fd;--purple-soft:#8b5cf633;--neutral-soft:#94a3b833;--neutral-text:#cbd5e1;--shadow:0 8px 18px #0005}
 [data-theme=light]{color-scheme:light;--bg:#f1f5f9;--card:#fff;--input:#f8fafc;--hover:#e2e8f0;--bd:#cbd5e1;--control-bd:#7c8da3;--tx:#0f172a;--muted:#475569;--faint:#64748b;--blue:#1d4ed8;--blue-text:#1d4ed8;--blue-soft:#dbeafe;--green:#047857;--green-text:#047857;--green-soft:#dcfce7;--orange:#b45309;--orange-text:#92400e;--orange-soft:#fef3c7;--red:#b91c1c;--red-text:#b91c1c;--red-soft:#fee2e2;--red-border:#b91c1c66;--purple:#6d28d9;--purple-text:#6d28d9;--purple-soft:#ede9fe;--neutral-soft:#e2e8f0;--neutral-text:#475569;--shadow:0 4px 8px #0001}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI",Arial,sans-serif}
-.app-topbar{position:sticky;top:10px;z-index:50;width:calc(100% - 28px);max-width:1900px;margin:10px auto 0;overflow:hidden;border:1px solid var(--bd);border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
+.app-topbar{position:sticky;top:0;z-index:50;width:100%;background:var(--card);box-shadow:var(--shadow)}
 header{background:var(--card);border-bottom:1px solid var(--bd);padding:13px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
 .brand{display:flex;align-items:center;gap:12px}.logo{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:#fff;font:bold 14px Consolas,monospace;background:linear-gradient(135deg,var(--blue),var(--purple))}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
 .head-actions,.row,.toolbar,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pill{border:1px solid var(--bd);border-radius:999px;padding:4px 10px;color:var(--muted);font-size:12px}
-nav{display:flex;gap:8px;padding:16px 22px 0;max-width:1450px;margin:auto;overflow:auto}
+nav{display:flex;gap:8px;padding:16px 22px 12px;max-width:1450px;margin:auto;overflow:auto}
 button,select,input,textarea{font:inherit}button{cursor:pointer;border:1px solid transparent;border-radius:7px;padding:7px 12px;min-height:36px;line-height:1.25;font-weight:600;background:var(--blue);color:#fff;transition:background-color .15s,border-color .15s,box-shadow .15s}button:hover{filter:brightness(1.08)}button:focus-visible,summary:focus-visible{outline:2px solid var(--blue-text);outline-offset:2px}button:disabled{opacity:.5;cursor:not-allowed}
 .outline{background:transparent;border-color:var(--control-bd);color:var(--tx)}.success{background:var(--green)}.warn{background:var(--orange);color:#fff}.danger{background:var(--red-soft);color:var(--red-text);border-color:var(--red-border)}.small{padding:5px 10px;min-height:30px;font-size:12px}
 .tab{background:var(--card);border:1px solid var(--control-bd);color:var(--muted);white-space:nowrap}.tab.active{background:var(--blue);border-color:var(--blue);color:white}
@@ -33,7 +33,7 @@ code,.mono{font-family:Consolas,"Courier New",monospace;color:var(--blue-text)}.
 .muted{color:var(--muted)}.empty{text-align:center;padding:30px;color:var(--muted)}.hidden{display:none!important}.status{white-space:pre-wrap;background:var(--input);padding:10px;border-radius:6px;color:var(--muted);font:12px/1.5 Consolas,monospace;margin-top:10px}#destination-error:not(:empty),#mask-error:not(:empty),#gateway-error:not(:empty){color:var(--red)}
 #toast{position:fixed;bottom:18px;right:20px;max-width:80vw;padding:10px 15px;border-radius:8px;background:var(--green);color:white;box-shadow:var(--shadow);opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}#toast.show{opacity:1;transform:none}
 @media(max-width:900px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.head-actions{width:100%}}
-@media(max-width:560px){.app-topbar{top:8px;width:calc(100% - 16px);margin-top:8px;border-radius:10px}main{padding:14px 12px}.form{grid-template-columns:1fr}.field.full{grid-column:auto}nav{padding:12px}.card{padding:13px}}
+@media(max-width:560px){main{padding:14px 12px}.form{grid-template-columns:1fr}.field.full{grid-column:auto}nav{padding:12px 12px 10px}.card{padding:13px}}
 </style>
 </head>
 <body>
