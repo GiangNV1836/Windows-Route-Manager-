@@ -1,23 +1,25 @@
 package routing
 
 import (
+	"fmt"
 	"net"
 	"strconv"
 	"strings"
 )
 
 type Route struct {
-	Family         string `json:"family"`
-	Destination    string `json:"destination"`
-	Mask           string `json:"mask"`
-	Gateway        string `json:"gateway"`
-	Interface      string `json:"interface"`
-	Metric         int    `json:"metric"`
-	Persistent     bool   `json:"persistent"`
-	Category       string `json:"category"`
-	Protocol       string `json:"protocol,omitempty"`
-	Origin         string `json:"origin"`
-	OriginEvidence string `json:"originEvidence"`
+	Family           string `json:"family"`
+	Destination      string `json:"destination"`
+	Mask             string `json:"mask"`
+	Gateway          string `json:"gateway"`
+	Interface        string `json:"interface"`
+	Metric           int    `json:"metric"`
+	Persistent       bool   `json:"persistent"`
+	PersistentMetric int    `json:"persistentMetric,omitempty"`
+	Category         string `json:"category"`
+	Protocol         string `json:"protocol,omitempty"`
+	Origin           string `json:"origin"`
+	OriginEvidence   string `json:"originEvidence"`
 }
 
 func ParseRouteTable(output string) []Route {
@@ -53,6 +55,7 @@ func ParseRouteTable(output string) []Route {
 			route := Route{
 				Family: "IPv4", Destination: fields[0], Mask: fields[1],
 				Gateway: fields[2], Interface: "-", Metric: metric, Persistent: true,
+				PersistentMetric: metric,
 			}
 			route.Category = routeCategory(route.Destination, route.Mask, route.Gateway)
 			persistentRoutes[routeKey(route)] = route
@@ -79,6 +82,7 @@ func ParseRouteTable(output string) []Route {
 		for index := range routes {
 			if routeKey(routes[index]) == key {
 				routes[index].Persistent = true
+				routes[index].PersistentMetric = saved.Metric
 				found = true
 			}
 		}
@@ -115,4 +119,57 @@ func routeCategory(destination, mask, gateway string) string {
 		return "On-link Subnet"
 	}
 	return "Network Route"
+}
+
+func ExplainRoute(route Route) string {
+	destination := route.Destination
+	if prefix, _, ok := ParseMask(route.Mask); ok {
+		destination = fmt.Sprintf("%s/%d", destination, prefix)
+	}
+	switch route.Category {
+	case "Default Route":
+		return fmt.Sprintf("Tuyến mặc định dùng cho lưu lượng không khớp tuyến cụ thể hơn. Đích %s đi qua Next-Hop %s trên interface có địa chỉ %s.", destination, route.Gateway, route.Interface)
+	case "Loopback":
+		return fmt.Sprintf("Đích %s thuộc dải loopback, dùng cho lưu lượng quay về chính máy.", destination)
+	case "APIPA/Link-local":
+		return fmt.Sprintf("Đích %s thuộc dải IPv4 link-local/APIPA; tuyến này chỉ áp dụng trên liên kết cục bộ.", destination)
+	case "Multicast/Broadcast":
+		return fmt.Sprintf("Đích %s là tuyến multicast hoặc broadcast; loại tuyến này thường gắn với interface IPv4 đang hoạt động.", destination)
+	case "On-link Subnet":
+		return fmt.Sprintf("Đích %s được xem là kết nối trực tiếp qua interface %s, không chuyển tiếp tới router trung gian.", destination, route.Interface)
+	case "Host Route /32":
+		return fmt.Sprintf("Đây là tuyến tới một địa chỉ IPv4 cụ thể (%s), không phải toàn bộ subnet.", destination)
+	default:
+		return fmt.Sprintf("Lưu lượng tới %s được chuyển tiếp qua Next-Hop %s trên interface có địa chỉ %s.", destination, route.Gateway, route.Interface)
+	}
+}
+
+func RouteAddCommandExample(route Route) (string, bool) {
+	switch route.Category {
+	case "Loopback", "APIPA/Link-local", "Multicast/Broadcast":
+		return "", false
+	}
+	if _, _, ok := ParseMask(route.Mask); !ok {
+		return "", false
+	}
+	gateway := route.Gateway
+	if strings.EqualFold(gateway, "On-link") || gateway == "0.0.0.0" {
+		gateway = "0.0.0.0"
+	} else if !validIPv4(gateway) {
+		return "", false
+	}
+	command := Command{
+		Persistent:  route.Persistent,
+		Action:      "add",
+		Destination: route.Destination,
+		Mask:        route.Mask,
+		Gateway:     gateway,
+	}
+	if route.Persistent && route.PersistentMetric > 0 {
+		command.Metric = strconv.Itoa(route.PersistentMetric)
+	}
+	if _, err := ParseCommand(command.String()); err != nil {
+		return "", false
+	}
+	return command.String(), true
 }

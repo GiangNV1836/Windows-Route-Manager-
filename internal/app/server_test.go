@@ -170,6 +170,59 @@ func TestConfigAPIReportsSkippedLegacyIPv6Commands(t *testing.T) {
 	}
 }
 
+func TestAnalyzeRouteTableAPIExplainsRoutesWithoutGuessingOrigin(t *testing.T) {
+	config, err := OpenConfig(filepath.Join(t.TempDir(), "config.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := NewServer("test-token", config, func() {}, func(routing.Command) (ExecResult, error) {
+		t.Fatal("route-table analysis must not execute a command")
+		return ExecResult{}, nil
+	})
+	body := []byte(`{"output":"IPv4 Route Table\nActive Routes:\nNetwork Destination Netmask Gateway Interface Metric\n0.0.0.0 0.0.0.0 192.168.1.1 192.168.1.2 25\n127.0.0.0 255.0.0.0 On-link 127.0.0.1 331\n"}`)
+	request := httptest.NewRequest(http.MethodPost, "/api/analyze-route-table", bytes.NewReader(body))
+	request.RemoteAddr = "127.0.0.1:12345"
+	request.Header.Set("X-Token", "test-token")
+	recorder := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recorder, request)
+
+	var response struct {
+		Routes []struct {
+			Origin         string `json:"origin"`
+			OriginEvidence string `json:"originEvidence"`
+			Explanation    string `json:"explanation"`
+			CommandExample string `json:"commandExample"`
+		} `json:"routes"`
+		Warning              string `json:"warning"`
+		HasPersistentSection bool   `json:"hasPersistentSection"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	if recorder.Code != http.StatusOK || len(response.Routes) != 2 {
+		t.Fatalf("unexpected route-table response: status=%d body=%s", recorder.Code, recorder.Body.String())
+	}
+	if response.Routes[0].Origin != "Chưa xác định" || response.HasPersistentSection ||
+		!strings.Contains(response.Routes[0].OriginEvidence, "không thể xác định tác giả") ||
+		!strings.Contains(response.Routes[0].Explanation, "mặc định") ||
+		response.Routes[0].CommandExample == "" {
+		t.Fatalf("route was not explained conservatively: %#v", response.Routes[0])
+	}
+	if response.Routes[1].CommandExample != "" ||
+		!strings.Contains(response.Warning, "không phải lịch sử lệnh") {
+		t.Fatalf("special route or provenance warning is incorrect: %#v", response)
+	}
+
+	request = httptest.NewRequest(http.MethodPost, "/api/analyze-route-table", strings.NewReader(`{"output":"not a route table"}`))
+	request.RemoteAddr = "127.0.0.1:12345"
+	request.Header.Set("X-Token", "test-token")
+	recorder = httptest.NewRecorder()
+	server.Handler().ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 when pasted text has no IPv4 routes, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+}
+
 func TestEnrichRoutesUsesProtocolWithoutGuessingFromGateway(t *testing.T) {
 	routes := []routing.Route{
 		{Family: "IPv4", Destination: "10.20.0.0", Mask: "255.255.0.0", Gateway: "192.168.1.1", Interface: "192.168.1.2"},

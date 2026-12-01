@@ -54,6 +54,16 @@ type commandRequest struct {
 	Command string `json:"cmd"`
 }
 
+type routeTableRequest struct {
+	Output string `json:"output"`
+}
+
+type routeTableEntry struct {
+	routing.Route
+	Explanation    string `json:"explanation"`
+	CommandExample string `json:"commandExample,omitempty"`
+}
+
 type apiError struct {
 	Error string `json:"error"`
 }
@@ -79,6 +89,7 @@ func NewServer(token string, config *ConfigStore, shutdown func(), execute func(
 	server.mux.HandleFunc("/api/ping", server.handlePing)
 	server.mux.HandleFunc("/api/scan", server.handleScan)
 	server.mux.HandleFunc("/api/parse", server.handleParse)
+	server.mux.HandleFunc("/api/analyze-route-table", server.handleAnalyzeRouteTable)
 	server.mux.HandleFunc("/api/exec", server.handleExec)
 	server.mux.HandleFunc("/api/config", server.handleConfig)
 	server.mux.HandleFunc("/api/shutdown", server.handleShutdown)
@@ -166,6 +177,49 @@ func (server *Server) handleParse(writer http.ResponseWriter, request *http.Requ
 		}
 	}
 	writeJSON(writer, http.StatusOK, response)
+}
+
+func (server *Server) handleAnalyzeRouteTable(writer http.ResponseWriter, request *http.Request) {
+	if !server.requireAuthorized(writer, request, http.MethodPost) {
+		return
+	}
+	var body routeTableRequest
+	if err := decodeJSON(request.Body, &body); err != nil {
+		writeError(writer, http.StatusBadRequest, err)
+		return
+	}
+	if strings.TrimSpace(body.Output) == "" {
+		writeError(writer, http.StatusBadRequest, errors.New("hãy dán nội dung bảng IPv4 từ lệnh route print"))
+		return
+	}
+	routes := routing.ParseRouteTable(body.Output)
+	if len(routes) == 0 {
+		writeError(writer, http.StatusBadRequest, errors.New("không tìm thấy tuyến IPv4 hợp lệ; hãy dán bảng route print có các cột Destination, Netmask, Gateway và Interface"))
+		return
+	}
+	entries := make([]routeTableEntry, 0, len(routes))
+	hasPersistentSection := strings.Contains(strings.ToLower(body.Output), "persistent routes")
+	for _, route := range routes {
+		route.Origin = "Chưa xác định"
+		route.OriginEvidence = "Bảng route print không chứa Protocol hoặc lịch sử tạo tuyến; không thể xác định tác giả."
+		entry := routeTableEntry{
+			Route:       route,
+			Explanation: routing.ExplainRoute(route),
+		}
+		if example, ok := routing.RouteAddCommandExample(route); ok {
+			entry.CommandExample = example
+		}
+		entries = append(entries, entry)
+	}
+	warning := "Đây là trạng thái route hiện tại, không phải lịch sử lệnh đã chạy. Tuyến nằm trong Persistent Routes chỉ cho biết được lưu qua lần khởi động lại, không chứng minh ai đã thêm. Lệnh mẫu (nếu có) chỉ tạo tuyến tương tự; route print không cho biết số interface để dựng lại tùy chọn if. Metric ở Active Routes có thể đã cộng metric của interface nên không thể dùng để tái tạo chính xác cấu hình ban đầu."
+	if !hasPersistentSection {
+		warning += " Không thấy mục Persistent Routes trong nội dung dán nên không thể kết luận tuyến nào được lưu qua lần khởi động."
+	}
+	writeJSON(writer, http.StatusOK, map[string]any{
+		"routes":               entries,
+		"warning":              warning,
+		"hasPersistentSection": hasPersistentSection,
+	})
 }
 
 func (server *Server) handleExec(writer http.ResponseWriter, request *http.Request) {

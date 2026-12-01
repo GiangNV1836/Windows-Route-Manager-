@@ -173,34 +173,45 @@ func (command Command) String() string {
 }
 
 func (command Command) Explain() string {
-	action := map[string]string{
+	action, ok := map[string]string{
 		"add":    "Thêm tuyến",
 		"change": "Thay đổi tuyến",
 		"delete": "Xóa tuyến",
 		"print":  "Hiển thị bảng định tuyến",
 	}[command.Action]
-	if action == "" {
+	if !ok {
 		return "Không xác định được hành động route."
 	}
-	target := command.Destination
-	if target == "" {
-		target = "toàn bộ bảng định tuyến"
+	details := []string{fmt.Sprintf("%s IPv4", action)}
+	if command.Destination != "" {
+		target := command.Destination
+		if prefix, _, ok := ParseMask(command.Mask); ok {
+			target += fmt.Sprintf("/%d", prefix)
+		}
+		if command.Action == "print" {
+			details[0] += " theo bộ lọc " + target
+		} else {
+			details[0] += " tới mạng đích " + target
+		}
+	} else if command.Action == "print" {
+		details[0] = "Hiển thị toàn bộ bảng định tuyến IPv4"
 	}
-	details := []string{fmt.Sprintf("%s %s (IPv4)", action, target)}
 	if command.Mask != "" {
-		details = append(details, "Subnet Mask mạng đích: "+command.Mask)
+		details = append(details, "Subnet Mask mạng đích là "+command.Mask)
 	}
 	if command.Gateway != "" {
-		details = append(details, "Gateway/Next-Hop mạng nguồn: "+command.Gateway)
+		details = append(details, "Gateway/Next-Hop là "+command.Gateway)
 	}
 	if command.Interface != "" {
-		details = append(details, "IF card mạng cục bộ: "+command.Interface)
+		details = append(details, "dùng interface số "+command.Interface)
+	} else if (command.Action == "add" || command.Action == "change") && command.Gateway != "" {
+		details = append(details, "Windows tự chọn interface phù hợp theo Gateway")
 	}
 	if command.Metric != "" {
-		details = append(details, "Metric: "+command.Metric)
+		details = append(details, "metric "+command.Metric)
 	}
 	if command.Persistent {
-		details = append(details, "lưu tuyến bền vững qua khởi động lại")
+		details = append(details, "lưu tuyến để duy trì sau khi khởi động lại Windows")
 	}
 	return strings.Join(details, "; ") + "."
 }

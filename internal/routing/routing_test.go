@@ -2,6 +2,7 @@ package routing
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -58,6 +59,25 @@ func TestParseRouteCommand(t *testing.T) {
 	}
 	if _, err := ParseCommand("route add 10.0.0.0 & whoami"); err == nil {
 		t.Fatal("accepted shell metacharacter")
+	}
+}
+
+func TestCommandExplainIncludesDestinationMaskAndInterface(t *testing.T) {
+	command, err := ParseCommand("route -p add 172.16.0.0 mask 255.240.0.0 10.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	explanation := command.Explain()
+	for _, expected := range []string{
+		"mạng đích 172.16.0.0/12",
+		"Subnet Mask mạng đích là 255.240.0.0",
+		"Gateway/Next-Hop là 10.0.0.1",
+		"Windows tự chọn interface phù hợp theo Gateway",
+		"duy trì sau khi khởi động lại Windows",
+	} {
+		if !strings.Contains(explanation, expected) {
+			t.Errorf("explanation %q does not include %q", explanation, expected)
+		}
 	}
 }
 
@@ -125,6 +145,43 @@ func TestParseRouteTableIgnoresIPv6(t *testing.T) {
 	`)
 	if len(routes) != 1 || routes[0].Family != "IPv4" || routes[0].Destination != "0.0.0.0" {
 		t.Fatalf("expected only IPv4 routes, got %#v", routes)
+	}
+}
+
+func TestExplainRouteTableAndBuildsSafeExamples(t *testing.T) {
+	routes := ParseRouteTable(`IPv4 Route Table
+Active Routes:
+Network Destination        Netmask          Gateway       Interface  Metric
+          0.0.0.0          0.0.0.0       192.168.1.1    192.168.1.2     25
+        127.0.0.0        255.0.0.0         On-link        127.0.0.1    331
+        10.0.0.0      255.255.0.0       192.168.1.1    192.168.1.2     15
+Persistent Routes:
+        10.0.0.0      255.255.0.0       192.168.1.1     5
+`)
+	if len(routes) != 3 {
+		t.Fatalf("expected 3 parsed routes, got %#v", routes)
+	}
+	if explanation := ExplainRoute(routes[0]); !strings.Contains(explanation, "mặc định") {
+		t.Errorf("default route was not explained: %s", explanation)
+	}
+	if example, ok := RouteAddCommandExample(routes[0]); !ok ||
+		example != "route -4 add 0.0.0.0 mask 0.0.0.0 192.168.1.1" {
+		t.Errorf("unexpected default route command example: %q, %v", example, ok)
+	}
+	if example, ok := RouteAddCommandExample(routes[1]); ok || example != "" {
+		t.Errorf("should not suggest manually adding a loopback route: %q", example)
+	}
+	onLink := Route{
+		Category: "On-link Subnet", Destination: "192.0.2.0",
+		Mask: "255.255.255.0", Gateway: "On-link", Interface: "192.0.2.10",
+	}
+	if example, ok := RouteAddCommandExample(onLink); !ok ||
+		example != "route -4 add 192.0.2.0 mask 255.255.255.0 0.0.0.0" {
+		t.Errorf("on-link route example should not misuse the interface IP as an index: %q, %v", example, ok)
+	}
+	if example, ok := RouteAddCommandExample(routes[2]); !ok ||
+		example != "route -p -4 add 10.0.0.0 mask 255.255.0.0 192.168.1.1 metric 5" {
+		t.Errorf("unexpected persistent route command example: %q, %v", example, ok)
 	}
 }
 

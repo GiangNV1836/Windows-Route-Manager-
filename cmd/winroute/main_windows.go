@@ -119,6 +119,7 @@ func runApplication() error {
 			Title:  "Windows Route Manager & Analyzer",
 			Width:  uint(config.Window.Width),
 			Height: uint(config.Window.Height),
+			IconId: 1,
 			Center: config.Window.X == -1 && config.Window.Y == -1,
 		},
 	})
