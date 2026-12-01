@@ -13,7 +13,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Check out triggering commit
+        run: git checkout --detach $env:GITHUB_SHA
 
       - name: Set up Go
         uses: actions/setup-go@v5
@@ -25,6 +31,9 @@ jobs:
         run: go test ./...
 
       - name: Build portable Windows executable
+        env:
+          GOOS: windows
+          GOARCH: amd64
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           go build -trimpath -ldflags="-s -w -H=windowsgui" -o dist/WinRouteManagerPortable.exe ./cmd/winroute

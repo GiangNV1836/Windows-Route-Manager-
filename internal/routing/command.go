@@ -11,15 +11,14 @@ import (
 var ErrFlush = errors.New("từ chối thực thi -f: cờ này sẽ xóa toàn bộ bảng định tuyến")
 
 type Command struct {
-	Persistent    bool   `json:"persistent"`
-	AddressFamily string `json:"addressFamily"`
-	Action        string `json:"action"`
-	Destination   string `json:"destination"`
-	Mask          string `json:"mask"`
-	Gateway       string `json:"gateway"`
-	Metric        string `json:"metric"`
-	Interface     string `json:"interface"`
-	Flush         bool   `json:"flush"`
+	Persistent  bool   `json:"persistent"`
+	Action      string `json:"action"`
+	Destination string `json:"destination"`
+	Mask        string `json:"mask"`
+	Gateway     string `json:"gateway"`
+	Metric      string `json:"metric"`
+	Interface   string `json:"interface"`
+	Flush       bool   `json:"flush"`
 }
 
 func ParseCommand(line string) (Command, error) {
@@ -48,12 +47,9 @@ func ParseCommand(line string) (Command, error) {
 			command.Flush = true
 		case "-p":
 			command.Persistent = true
-		case "-4", "-6":
-			family := strings.ToLower(field)
-			if command.AddressFamily != "" && command.AddressFamily != family {
-				return command, errors.New("không thể dùng đồng thời -4 và -6")
-			}
-			command.AddressFamily = family
+		case "-4":
+		case "-6":
+			return command, errors.New("ứng dụng chỉ hỗ trợ định tuyến IPv4; IPv6 không được hỗ trợ")
 		default:
 			tokens = append(tokens, field)
 		}
@@ -74,7 +70,7 @@ func ParseCommand(line string) (Command, error) {
 		return command, errors.New("thiếu thao tác add/change/delete/print")
 	}
 	if actionIndex != 0 {
-		return command, errors.New("các cờ -p/-4/-6 phải đặt trước thao tác")
+		return command, errors.New("các cờ -p/-4 phải đặt trước thao tác")
 	}
 	if command.Persistent && command.Action != "add" {
 		return command, errors.New("cờ -p chỉ hợp lệ với thao tác add")
@@ -122,11 +118,7 @@ func ParseCommand(line string) (Command, error) {
 			command.Interface = args[index+1]
 			index += 2
 		default:
-			validGateway := validIPv4(args[index])
-			if command.AddressFamily == "-6" {
-				validGateway = validIPv6Address(args[index])
-			}
-			if command.Gateway != "" || !validGateway {
+			if command.Gateway != "" || !validIPv4(args[index]) {
 				return command, fmt.Errorf("tham số route không được hỗ trợ: %s", args[index])
 			}
 			command.Gateway = args[index]
@@ -138,15 +130,6 @@ func ParseCommand(line string) (Command, error) {
 	}
 
 	if command.Action == "add" || command.Action == "change" {
-		if command.AddressFamily == "-6" {
-			if !validIPv6Destination(command.Destination) {
-				return command, errors.New("ADD/CHANGE -6 yêu cầu Destination IPv6 hợp lệ")
-			}
-			if !validIPv6Address(command.Gateway) {
-				return command, errors.New("ADD/CHANGE -6 yêu cầu Gateway IPv6 hợp lệ")
-			}
-			return command, errors.New("phân tích được lệnh IPv6 nhưng trình thực thi hiện chỉ hỗ trợ ADD/CHANGE IPv4")
-		}
 		if !validIPv4(command.Destination) {
 			return command, errors.New("ADD/CHANGE yêu cầu Destination IPv4 hợp lệ")
 		}
@@ -157,10 +140,6 @@ func ParseCommand(line string) (Command, error) {
 			return command, errors.New("ADD/CHANGE yêu cầu Gateway IPv4; dùng 0.0.0.0 cho tuyến on-link")
 		}
 	}
-	if command.AddressFamily == "-6" && command.Action == "delete" &&
-		command.Gateway != "" && !validIPv6Address(command.Gateway) {
-		return command, errors.New("Gateway của lệnh -6 phải là IPv6")
-	}
 	return command, nil
 }
 
@@ -169,9 +148,7 @@ func (command Command) Args() []string {
 	if command.Persistent {
 		args = append(args, "-p")
 	}
-	if command.AddressFamily != "" {
-		args = append(args, command.AddressFamily)
-	}
+	args = append(args, "-4")
 	args = append(args, command.Action)
 	if command.Destination != "" {
 		args = append(args, command.Destination)
@@ -196,12 +173,6 @@ func (command Command) String() string {
 }
 
 func (command Command) Explain() string {
-	family := "IPv4/IPv6"
-	if command.AddressFamily == "-4" {
-		family = "IPv4"
-	} else if command.AddressFamily == "-6" {
-		family = "IPv6"
-	}
 	action := map[string]string{
 		"add":    "Thêm tuyến",
 		"change": "Thay đổi tuyến",
@@ -215,7 +186,7 @@ func (command Command) Explain() string {
 	if target == "" {
 		target = "toàn bộ bảng định tuyến"
 	}
-	details := []string{fmt.Sprintf("%s %s (%s)", action, target, family)}
+	details := []string{fmt.Sprintf("%s %s (IPv4)", action, target)}
 	if command.Mask != "" {
 		details = append(details, "Subnet Mask mạng đích: "+command.Mask)
 	}
@@ -248,12 +219,8 @@ func isRouteExecutable(value string) bool {
 }
 
 func validRouteDestination(value string) bool {
-	if validIPv4(value) || net.ParseIP(value) != nil {
+	if validIPv4(value) {
 		return true
-	}
-	if strings.Contains(value, ":") {
-		_, _, err := net.ParseCIDR(value)
-		return err == nil
 	}
 	if strings.Contains(value, "*") {
 		if len(value) > 15 {
@@ -276,19 +243,6 @@ func validRouteDestination(value string) bool {
 func validIPv4(value string) bool {
 	ip := net.ParseIP(value)
 	return ip != nil && ip.To4() != nil
-}
-
-func validIPv6Address(value string) bool {
-	ip := net.ParseIP(value)
-	return ip != nil && ip.To4() == nil
-}
-
-func validIPv6Destination(value string) bool {
-	if validIPv6Address(value) {
-		return true
-	}
-	ip, _, err := net.ParseCIDR(value)
-	return err == nil && ip.To4() == nil
 }
 
 func validIPv4Part(value string) bool {

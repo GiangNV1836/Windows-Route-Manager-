@@ -132,12 +132,11 @@ func (server *Server) handleScan(writer http.ResponseWriter, request *http.Reque
 	if !server.requireAuthorized(writer, request, http.MethodGet) {
 		return
 	}
-	family := request.URL.Query().Get("family")
-	if family != "" && family != "ipv4" && family != "all" {
-		writeError(writer, http.StatusBadRequest, errors.New("family phải là ipv4 hoặc all"))
+	if request.URL.Query().Has("family") {
+		writeError(writer, http.StatusBadRequest, errors.New("chỉ hỗ trợ quét route IPv4"))
 		return
 	}
-	result, err := scanWindows(family != "all")
+	result, err := scanWindows()
 	if err != nil {
 		writeError(writer, http.StatusInternalServerError, err)
 		return
@@ -204,7 +203,14 @@ func (server *Server) handleConfig(writer http.ResponseWriter, request *http.Req
 		return
 	}
 	if request.Method == http.MethodGet {
-		writeJSON(writer, http.StatusOK, server.config.Snapshot())
+		config := server.config.Snapshot()
+		writeJSON(writer, http.StatusOK, struct {
+			Config
+			Warnings []string `json:"warnings,omitempty"`
+		}{
+			Config:   config,
+			Warnings: config.Warnings,
+		})
 		return
 	}
 	if request.Method != http.MethodPost {
@@ -291,15 +297,11 @@ func writeError(writer http.ResponseWriter, status int, err error) {
 	writeJSON(writer, status, apiError{Error: err.Error()})
 }
 
-func scanWindows(ipv4Only bool) (ScanResult, error) {
+func scanWindows() (ScanResult, error) {
 	if runtime.GOOS != "windows" {
 		return ScanResult{}, errors.New("quét giao diện và bảng route chỉ hỗ trợ trên Windows")
 	}
-	args := []string{"print"}
-	if ipv4Only {
-		args = append(args, "-4")
-	}
-	routeOutput, err := runCommand(routeExecutable(), args...)
+	routeOutput, err := runCommand(routeExecutable(), "print", "-4")
 	if err != nil {
 		return ScanResult{}, fmt.Errorf("route print thất bại: %w: %s", err, strings.TrimSpace(routeOutput))
 	}
@@ -334,7 +336,7 @@ $adapters = @(Get-NetAdapter -IncludeHidden | ForEach-Object {
     gateway = [string]$gateway
   }
 })
-$routes = @(Get-NetRoute -PolicyStore ActiveStore | ForEach-Object {
+$routes = @(Get-NetRoute -AddressFamily IPv4 -PolicyStore ActiveStore | ForEach-Object {
   [pscustomobject]@{
     destinationPrefix = [string]$_.DestinationPrefix
     nextHop = [string]$_.NextHop
@@ -447,9 +449,6 @@ func canonicalPrefix(value string) (string, bool) {
 }
 
 func routePrefix(route routing.Route) (string, bool) {
-	if route.Family == "IPv6" {
-		return canonicalPrefix(route.Destination)
-	}
 	ip := net.ParseIP(route.Destination).To4()
 	prefix, _, ok := routing.ParseMask(route.Mask)
 	if ip == nil || !ok {
@@ -461,7 +460,7 @@ func routePrefix(route routing.Route) (string, bool) {
 
 func normalizeNextHop(value string) string {
 	value = strings.ToLower(strings.TrimSpace(value))
-	if value == "on-link" || value == "0.0.0.0" || value == "::" {
+	if value == "on-link" || value == "0.0.0.0" {
 		return ""
 	}
 	return value
@@ -475,9 +474,6 @@ func classifyRouteOrigin(route *routing.Route) {
 	case "dhcp", "19":
 		route.Origin = "DHCP-generated"
 		route.OriginEvidence = "Get-NetRoute Protocol=Dhcp: tuyến được gắn với cấu hình DHCP."
-	case "routeradvertisement":
-		route.Origin = "Router Advertisement"
-		route.OriginEvidence = "Get-NetRoute Protocol=RouterAdvertisement: tuyến được học qua quảng bá router IPv6."
 	case "netmgmt", "3":
 		if route.Persistent {
 			route.Origin = "Static / persistent configuration"

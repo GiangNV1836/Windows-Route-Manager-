@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/GiangNV1836/Windows-Route-Manager-/internal/routing"
@@ -30,6 +31,7 @@ type Config struct {
 	Theme    string         `json:"theme"`
 	Window   WindowConfig   `json:"window"`
 	Commands []SavedCommand `json:"commands"`
+	Warnings []string       `json:"-"`
 }
 
 type ConfigStore struct {
@@ -82,11 +84,24 @@ func OpenConfig(path string) (*ConfigStore, error) {
 	if len(store.data.Commands) > 500 {
 		return nil, fmt.Errorf("config.json contains more than 500 saved commands")
 	}
+	validCommands := make([]SavedCommand, 0, len(store.data.Commands))
+	unsupportedIPv6 := 0
 	for _, saved := range store.data.Commands {
+		if containsIPv6Flag(saved.Command) {
+			unsupportedIPv6++
+			continue
+		}
 		parsed, err := routing.ParseCommand(saved.Command)
 		if err != nil || parsed.Flush ||
 			parsed.Action == "delete" && containsWildcard(parsed.Destination) {
 			return nil, fmt.Errorf("config.json contains an invalid or unsafe saved route command")
+		}
+		validCommands = append(validCommands, saved)
+	}
+	store.data.Commands = validCommands
+	if unsupportedIPv6 > 0 {
+		store.data.Warnings = []string{
+			fmt.Sprintf("Đã bỏ qua %d lệnh IPv6 đã lưu vì phiên bản này chỉ hỗ trợ IPv4.", unsupportedIPv6),
 		}
 	}
 	return store, nil
@@ -97,6 +112,7 @@ func (store *ConfigStore) Snapshot() Config {
 	defer store.mu.RUnlock()
 	copy := store.data
 	copy.Commands = append([]SavedCommand(nil), store.data.Commands...)
+	copy.Warnings = append([]string(nil), store.data.Warnings...)
 	return copy
 }
 
@@ -151,6 +167,15 @@ func (store *ConfigStore) writeLocked() error {
 func containsWildcard(destination string) bool {
 	for _, character := range destination {
 		if character == '*' {
+			return true
+		}
+	}
+	return false
+}
+
+func containsIPv6Flag(command string) bool {
+	for _, field := range strings.Fields(command) {
+		if strings.EqualFold(field, "-6") {
 			return true
 		}
 	}

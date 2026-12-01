@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -129,6 +130,43 @@ func TestConfigRejectsSavedWildcardDelete(t *testing.T) {
 
 	if recorder.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 for saved wildcard delete, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestConfigAPIReportsSkippedLegacyIPv6Commands(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	data := []byte(`{
+		"theme":"dark",
+		"window":{"x":-1,"y":-1,"width":1180,"height":820,"maximized":false},
+		"commands":[{"action":"PRINT","command":"route -6 print","note":"old"}]
+	}`)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	config, err := OpenConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := NewServer("test-token", config, func() {}, func(routing.Command) (ExecResult, error) {
+		t.Fatal("config lookup must not execute a command")
+		return ExecResult{}, nil
+	})
+	request := httptest.NewRequest(http.MethodGet, "/api/config", nil)
+	request.RemoteAddr = "127.0.0.1:12345"
+	request.Header.Set("X-Token", "test-token")
+	recorder := httptest.NewRecorder()
+	server.Handler().ServeHTTP(recorder, request)
+
+	var response struct {
+		Commands []SavedCommand `json:"commands"`
+		Warnings []string       `json:"warnings"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	if recorder.Code != http.StatusOK || len(response.Commands) != 0 ||
+		len(response.Warnings) != 1 || !strings.Contains(response.Warnings[0], "1 lệnh IPv6") {
+		t.Fatalf("unexpected config response: status=%d body=%s", recorder.Code, recorder.Body.String())
 	}
 }
 

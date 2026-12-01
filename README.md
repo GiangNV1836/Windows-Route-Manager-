@@ -18,6 +18,9 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -H=windowsgui" -o d
 The executable contains the Go application, frontend, and WebView2 loader.
 On first run it creates `config.json` and `WebView2Data/` beside the executable;
 keep the folder writable for portable settings and WebView2 data.
+GitHub Actions builds the `windows/amd64` target (64-bit Intel/AMD) on every
+push and pull request, and uploads `WinRouteManagerPortable.exe` as a workflow
+artifact retained for 14 days.
 
 ## Safety and operation
 
@@ -27,14 +30,16 @@ keep the folder writable for portable settings and WebView2 data.
 - Commands containing `-f` are marked dangerous and rejected by the backend.
   Wildcard route deletion is also blocked.
 - Interface and route scans use Windows networking PowerShell cmdlets and
-  `route.exe`; the application does not need internet access.
+  `route.exe`; only IPv4 routes are supported and scanned. The application does
+  not need internet access.
 - Route-origin labels use `Get-NetRoute` protocol metadata where an exact
   interface/route match is available. `On-link`, a gateway IP, or persistence
   alone does not identify who created a route; ambiguous cases are labeled
   unknown rather than guessed. Special destination categories describe address
   ranges, not route authorship.
 - Saved commands, theme, and window placement are stored in adjacent
-  `config.json`.
+  `config.json`. Legacy saved IPv6 commands are skipped with a warning; IPv4
+  commands remain available.
 
 The supplied HTML files were design references only and are not required at
 runtime; the production UI is embedded at build time.
