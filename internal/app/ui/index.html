@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windows Route Manager</title>
+<style>
+:root{color-scheme:dark;--bg:#0f172a;--card:#1e293b;--input:#0b1120;--hover:#334155;--bd:#334155;--tx:#f8fafc;--muted:#94a3b8;--faint:#64748b;--blue:#3b82f6;--green:#10b981;--orange:#f59e0b;--red:#ef4444;--purple:#8b5cf6;--shadow:0 8px 18px #0005}
+[data-theme=light]{color-scheme:light;--bg:#f1f5f9;--card:#fff;--input:#f8fafc;--hover:#e2e8f0;--bd:#cbd5e1;--tx:#0f172a;--muted:#475569;--faint:#64748b;--shadow:0 4px 8px #0001}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:13px 22px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;color:#fff;font:bold 14px Consolas,monospace;background:linear-gradient(135deg,var(--blue),var(--purple))}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+.head-actions,.row,.toolbar,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid var(--bd);border-radius:999px;padding:4px 10px;color:var(--muted);font-size:12px}
+nav{display:flex;gap:8px;padding:16px 22px 0;max-width:1450px;margin:auto;overflow:auto}
+button,select,input,textarea{font:inherit}button{cursor:pointer;border:1px solid transparent;border-radius:6px;padding:8px 12px;font-weight:600;background:var(--blue);color:#fff}button:hover{filter:brightness(1.08)}button:disabled{opacity:.5;cursor:not-allowed}
+.outline{background:transparent;border-color:var(--bd);color:var(--tx)}.success{background:var(--green)}.warn{background:var(--orange);color:#111827}.danger{background:#ef444422;color:var(--red);border-color:#ef444455}.small{padding:5px 9px;font-size:12px}
+.tab{background:var(--card);border:1px solid var(--bd);color:var(--muted);white-space:nowrap}.tab.active{background:var(--blue);border-color:var(--blue);color:white}
+main{max-width:1450px;margin:auto;padding:20px 22px 36px}.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(350px,.9fr);gap:18px}.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:18px;box-shadow:var(--shadow);margin-bottom:18px;min-width:0}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--bd);padding-bottom:11px;margin-bottom:14px}.title{font-size:16px;font-weight:700}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px;min-width:0}.field.full{grid-column:1/-1}label{color:var(--muted);font-size:13px;font-weight:600}.hint,.sub{font-size:11px;color:var(--faint)}.sub{line-height:1.4}
+input,select,textarea{width:100%;border:1px solid var(--bd);border-radius:6px;background:var(--input);color:var(--tx);padding:9px 10px;outline:none}input:focus,select:focus,textarea:focus{border-color:var(--blue);box-shadow:0 0 0 2px #3b82f633}input[type=checkbox]{width:auto}
+.actions button{flex:1;background:var(--input);border-color:var(--bd);color:var(--muted)}.actions .selected[data-action=ADD]{color:var(--green);border-color:var(--green);background:#10b98122}.actions .selected[data-action=CHANGE]{color:var(--orange);border-color:var(--orange);background:#f59e0b22}.actions .selected[data-action=DELETE]{color:var(--red);border-color:var(--red);background:#ef444422}.actions .selected[data-action=PRINT]{color:var(--blue);border-color:var(--blue);background:#3b82f622}
+.note{background:#3b82f61a;border:1px solid #3b82f644;border-left:4px solid var(--blue);border-radius:6px;padding:11px 12px;color:var(--muted);margin-top:14px;font-size:13px}.note.danger-note{background:#ef44441a;border-color:#ef444466;border-left-color:var(--red);color:#fca5a5}
+.terminal{background:#090d16;border:1px solid var(--bd);border-radius:9px;overflow:hidden;margin-bottom:13px}.terminal-head{background:#131b2e;padding:8px 12px;color:var(--muted);font:12px Consolas,monospace;display:flex;justify-content:space-between}.terminal-body{padding:14px;color:#38bdf8;font:14px/1.6 Consolas,monospace;overflow-wrap:anywhere;min-height:48px}
+code,.mono{font-family:Consolas,"Courier New",monospace;color:#38bdf8}.summary{color:var(--muted);font-size:13px}.subnet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;background:var(--input);padding:12px;border:1px solid var(--bd);border-radius:8px}.subnet-grid span{display:block;color:var(--faint);font-size:11px}.subnet-grid strong{font:13px Consolas,monospace;overflow-wrap:anywhere}
+.breakdown{display:flex;flex-direction:column;gap:9px}.break-item{background:var(--input);border:1px solid var(--bd);border-left:4px solid var(--blue);border-radius:6px;padding:9px 12px}.break-item.bad{border-left-color:var(--red);background:#ef444411}.break-item.warn{border-left-color:var(--orange)}.break-top{display:flex;justify-content:space-between;gap:10px}.token{font:700 13px Consolas,monospace;color:var(--blue)}.role{font-size:12px;font-weight:600;color:var(--muted)}.desc{font-size:13px;margin-top:3px;color:var(--muted)}
+.table-wrap{overflow:auto;border:1px solid var(--bd);border-radius:8px}table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}th{position:sticky;top:0;background:var(--input);color:var(--muted);text-align:left;padding:9px 10px;border-bottom:1px solid var(--bd)}td{padding:9px 10px;border-bottom:1px solid var(--bd);font-family:Consolas,monospace}tr:last-child td{border-bottom:0}tbody tr.clickable{cursor:pointer}tbody tr:hover{background:var(--hover)}.tag{display:inline-block;padding:2px 7px;border-radius:4px;background:#3b82f633;color:#93c5fd;font:700 11px "Segoe UI",sans-serif}.tag-default{background:#8b5cf633;color:#c4b5fd}.tag-local{background:#10b98133;color:#6ee7b7}.tag-multicast{background:#94a3b833;color:#cbd5e1}.tag-host{background:#3b82f633;color:#93c5fd}
+.muted{color:var(--muted)}.empty{text-align:center;padding:30px;color:var(--muted)}.hidden{display:none!important}.status{white-space:pre-wrap;background:var(--input);padding:10px;border-radius:6px;color:var(--muted);font:12px/1.5 Consolas,monospace;margin-top:10px}#destination-error:not(:empty),#mask-error:not(:empty),#gateway-error:not(:empty){color:var(--red)}
+#toast{position:fixed;bottom:18px;right:20px;max-width:80vw;padding:10px 15px;border-radius:8px;background:var(--green);color:white;box-shadow:var(--shadow);opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}#toast.show{opacity:1;transform:none}
+@media(max-width:900px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}.head-actions{width:100%}}
+@media(max-width:560px){main{padding:14px 12px}.form{grid-template-columns:1fr}.field.full{grid-column:auto}nav{padding:12px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><div class="logo">RT:&gt;</div><div><h1>Windows Route Manager &amp; Analyzer</h1><p>Tạo lệnh, quét và phân tích định tuyến Windows — offline</p></div></div>
+ <div class="head-actions"><span class="pill" id="server-status">Đang kết nối...</span><button class="success small" id="scan-now">⟳ Quét lại</button><button class="outline small" id="theme-toggle">◐ Sáng / Tối</button><button class="outline small" id="quit">Thoát</button></div>
+</header>
+<nav>
+ <button class="tab active" data-tab="builder">🛠 Tạo lệnh Route</button>
+ <button class="tab" data-tab="parser">🔎 Phân tích lệnh</button>
+ <button class="tab" data-tab="scan">📋 Card mạng &amp; Route</button>
+ <button class="tab" data-tab="saved">💾 Đã lưu (<span id="saved-count">0</span>)</button>
+</nav>
+<main>
+<section class="panel active" id="panel-builder"><div class="grid">
+ <div class="card">
+  <div class="card-head"><span class="title">⚙ Cấu hình tuyến</span><button class="outline small" id="reset">Đặt lại</button></div>
+  <div class="field full"><label>Thao tác</label><div class="actions" id="actions"><button class="selected" data-action="ADD">ADD</button><button data-action="CHANGE">CHANGE</button><button data-action="DELETE">DELETE</button><button data-action="PRINT">PRINT</button></div></div>
+  <div class="form" style="margin-top:15px">
+   <div class="field"><label>Destination — Mạng đích</label><input id="destination" value="10.10.0.0" autocomplete="off"><span class="sub">IP mạng hoặc thiết bị đích cần truy cập tới.</span><span class="hint" id="destination-error"></span></div>
+   <div class="field" id="mask-field"><label>Subnet Mask của mạng đích</label><div class="row"><input id="mask" value="255.255.0.0"><select id="cidr" style="max-width:105px"></select></div><span class="sub">Đồng bộ hai chiều với CIDR /0 đến /32.</span><span class="hint" id="mask-error"></span></div>
+   <div class="field" id="gateway-field"><label>Gateway — Next-Hop mạng nguồn</label><input id="gateway" value="192.168.1.1" autocomplete="off"><span class="sub">Gateway nằm cùng lớp mạng nguồn với card mạng cục bộ.</span><span class="hint" id="gateway-error"></span></div>
+   <div class="field" id="metric-field"><label>Metric <span class="hint">1–9999, trống = tự động</span></label><input id="metric" type="number" min="1" max="9999"></div>
+   <div class="field" id="interface-field"><label>Interface / IF — card mạng nguồn</label><select id="interface"><option value="">Tự động chọn theo Gateway</option><option value="__manual">Nhập tay IF</option></select><input id="manual-if" type="number" min="1" max="65535" placeholder="Số IF" class="hidden"><span class="sub">IF là số card mạng cục bộ trên máy đang cấu hình.</span></div>
+   <div class="field"><label>Giao thức IP</label><select id="family"><option value="">Mặc định</option><option value="-4">IPv4 (-4)</option><option value="-6">IPv6 (-6)</option></select></div>
+   <div class="field full" id="persistent-field"><label><input type="checkbox" id="persistent" checked> -p Persistent — lưu tuyến qua lần khởi động lại</label></div>
+   <div class="field full"><label>Ghi chú khi lưu</label><input id="note" placeholder="Ví dụ: Mạng SCADA qua router chính"></div>
+  </div>
+  <div class="note">Destination và Subnet Mask mô tả <b>Mạng Đích</b>. Gateway (Next-Hop) và IF thuộc <b>Mạng Nguồn</b> — router và card mạng trên máy này.</div>
+ </div>
+ <div>
+  <div class="card">
+   <div class="card-head"><span class="title">💻 Lệnh Windows</span><span class="hint" id="admin-status"></span></div>
+   <div class="terminal"><div class="terminal-head"><span>route.exe</span><button class="small" id="copy-command">Copy</button></div><div class="terminal-body" id="command-output">route add ...</div></div>
+   <div class="note summary" id="summary"></div>
+   <div class="toolbar" style="margin-bottom:12px"><button class="warn" id="execute">⚡ Thực thi</button><button class="success" id="save-command">Lưu</button><button class="outline" id="export-bat">Xuất .BAT</button><button class="outline" id="to-parser">Phân tích</button></div>
+   <pre class="status hidden" id="exec-output"></pre>
+   <div id="subnet-box"><b>📊 Phân tích Mạng Đích</b><div class="subnet-grid" id="subnet-grid" style="margin-top:9px"></div></div>
+  </div>
+  <div class="card"><div class="card-head"><span class="title">📖 Giải nghĩa lệnh</span></div><div class="breakdown" id="builder-breakdown"></div></div>
+ </div>
+</div></section>
+<section class="panel" id="panel-parser">
+ <div class="card"><div class="card-head"><span class="title">🔎 Phân tích &amp; giải nghĩa route</span><button class="outline small" id="clear-parser">Xóa</button></div>
+  <div class="field"><label>Dán lệnh route cần phân tích</label><input id="parser-input" value="route -p add 172.16.0.0 mask 255.240.0.0 192.168.1.254 metric 10 if 12"></div>
+  <div class="toolbar" style="margin:12px 0"><button class="outline" id="load-builder">Nạp sang trình tạo</button><button class="warn" id="execute-parsed">Thực thi lệnh đã phân tích</button></div>
+  <div id="flush-warning" class="note danger-note hidden"><b>🚨 NGUY HIỂM — Cờ -f (Flush)</b><br>Lệnh này có thể xóa toàn bộ bảng định tuyến và làm mất kết nối. Ứng dụng sẽ không thực thi lệnh có -f.</div>
+  <div class="note summary" id="parser-summary"></div><div class="breakdown" id="parser-breakdown"></div>
+ </div>
+</section>
+<section class="panel" id="panel-scan">
+ <div class="card"><div class="card-head"><span class="title">🔌 Card mạng Windows</span><button class="success small" id="scan-adapters">Quét card mạng</button></div><div class="table-wrap"><table><thead><tr><th>IF</th><th>Alias</th><th>Description</th><th>IPv4</th><th>MAC</th><th>Gateway</th></tr></thead><tbody id="adapter-rows"></tbody></table></div><div class="empty" id="adapter-empty">Bấm “Quét card mạng” để đọc cấu hình hiện tại.</div></div>
+ <div class="card"><div class="card-head"><span class="title">🧭 Bảng định tuyến thật</span><div class="toolbar"><button class="outline small" id="scan-v4">route print -4</button><button class="outline small" id="scan-all">route print (tất cả)</button></div></div><div class="hint" id="scan-time"></div>
+  <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Loại</th><th>Mạng đích</th><th>Mask / Prefix</th><th>Gateway</th><th>Interface</th><th>Metric</th><th>Lưu</th></tr></thead><tbody id="route-rows"></tbody></table></div><div class="empty" id="route-empty">Chưa quét bảng route.</div><div class="note hidden" id="route-inspector"></div>
+  <pre class="status hidden" id="route-raw"></pre>
+ </div>
+</section>
+<section class="panel" id="panel-saved"><div class="card"><div class="card-head"><span class="title">💾 Lệnh đã lưu</span><div class="toolbar"><button class="outline small" id="export-all">Xuất .BAT</button><button class="danger small" id="clear-saved">Xóa tất cả</button></div></div><div class="table-wrap"><table><thead><tr><th>Thao tác</th><th>Lệnh</th><th>Ghi chú</th><th></th></tr></thead><tbody id="saved-rows"></tbody></table></div><div class="empty" id="saved-empty">Chưa có lệnh nào được lưu.</div></div></section>
+</main><div id="toast"></div>
+<script>
+(() => {
+"use strict";
+const TOKEN = "__RM_TOKEN__";
+const $ = id => document.getElementById(id);
+const state = {action:"ADD",interfaces:[],routes:[],saved:[],config:{theme:"dark",window:{x:-1,y:-1,width:1180,height:820,maximized:false},commands:[]},admin:false,parsed:null};
+let toastTimer;
+let scanInProgress=false,executionInProgress=false,parseSequence=0,parserTimer;
+const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast = (message,bad=false) => {const node=$("toast");node.textContent=message;node.style.background=bad?"var(--red)":"var(--green)";node.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove("show"),3200)};
+async function api(path, body) {
+ const options={headers:{"X-Token":TOKEN}};
+ if(body!==undefined){options.method="POST";options.headers["Content-Type"]="application/json";options.body=JSON.stringify(body)}
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),150000);
+ try{
+  options.signal=controller.signal;
+  const response=await fetch(path,options);let result={};
+  try{result=await response.json()}catch(error){if(error.name==="AbortError")throw error;throw new Error("Phản hồi server không hợp lệ: "+error.message)}
+  if(!response.ok)throw new Error(result.error||("HTTP "+response.status));
+  return result;
+ }catch(error){if(error.name==="AbortError")throw new Error("Yêu cầu quá thời hạn chờ 150 giây.");throw error}
+ finally{clearTimeout(timeout)}
+}
+function setTab(name){document.querySelectorAll(".tab").forEach(button=>button.classList.toggle("active",button.dataset.tab===name));document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id==="panel-"+name || panel.id==="panel-saved"&&name==="saved"))}
+document.querySelectorAll(".tab").forEach(button=>button.onclick=()=>setTab(button.dataset.tab));
+function maskFromPrefix(prefix){const value=Number(prefix);if(!Number.isInteger(value)||value<0||value>32)return "";const bits=value===0?0:(0xffffffff<<(32-value))>>>0;return[(bits>>>24)&255,(bits>>>16)&255,(bits>>>8)&255,bits&255].join(".")}
+function prefixFromMask(mask){const parts=mask.split(".");if(parts.length!==4||parts.some(part=>!/^\d+$/.test(part)||Number(part)>255))return null;const bits=parts.map(part=>Number(part).toString(2).padStart(8,"0")).join("");if(!/^1*0*$/.test(bits))return null;return bits.indexOf("0")<0?32:bits.indexOf("0")}
+function ipNumber(ip){return ip.split(".").reduce((value,part)=>value*256+Number(part),0)}
+function numberIP(value){return[((value>>>24)&255),((value>>>16)&255),((value>>>8)&255),(value&255)].join(".")}
+function subnet(destination,mask){const prefix=prefixFromMask(mask);if(prefix===null||!/^(\d{1,3}\.){3}\d{1,3}$/.test(destination)||destination.split(".").some(part=>Number(part)>255))return null;const input=ipNumber(destination)>>>0,maskValue=prefix===0?0:(0xffffffff<<(32-prefix))>>>0,network=(input&maskValue)>>>0,broadcast=(network|(~maskValue))>>>0;let first,last,hosts;if(prefix===32){first=last=network;hosts=1}else if(prefix===31){first=network;last=broadcast;hosts=2}else{first=(network+1)>>>0;last=(broadcast-1)>>>0;hosts=2**(32-prefix)-2}return{prefix,network:numberIP(network),broadcast:numberIP(broadcast),first:numberIP(first),last:numberIP(last),hosts,exact:input===network}}
+function validIPv4(ip){return /^(\d{1,3}\.){3}\d{1,3}$/.test(ip)&&ip.split(".").every(part=>Number(part)<=255)}
+function setAction(action){state.action=action;document.querySelectorAll("#actions button").forEach(button=>button.classList.toggle("selected",button.dataset.action===action));const print=action==="PRINT",del=action==="DELETE";$("gateway-field").classList.toggle("hidden",print||del);$("metric-field").classList.toggle("hidden",print||del);$("interface-field").classList.toggle("hidden",print||del);$("persistent-field").classList.toggle("hidden",print);updateCommand()}
+document.querySelectorAll("#actions button").forEach(button=>button.onclick=()=>setAction(button.dataset.action));
+for(let prefix=0;prefix<=32;prefix++)$("cidr").add(new Option("/"+prefix,String(prefix)));
+$("cidr").value="16";
+$("cidr").onchange=()=>{if($("cidr").value!=="")$("mask").value=maskFromPrefix($("cidr").value);updateCommand()};
+$("mask").oninput=()=>{$("cidr").value=prefixFromMask($("mask").value)??"";updateCommand()};
+$("interface").onchange=()=>{$("manual-if").classList.toggle("hidden",$("interface").value!=="__manual");updateCommand()};
+["destination","gateway","metric","manual-if","family","persistent"].forEach(id=>$(id).addEventListener("input",updateCommand));
+["destination","gateway","metric","manual-if","family","persistent"].forEach(id=>$(id).addEventListener("change",updateCommand));
+function selectedIF(){const selected=$("interface").value;if(selected==="__manual")return $("manual-if").value.trim();return selected}
+function buildCommand(){
+ const action=state.action,destination=$("destination").value.trim(),mask=$("mask").value.trim(),gateway=$("gateway").value.trim(),metric=$("metric").value.trim(),iface=selectedIF(),family=$("family").value,persistent=$("persistent").checked&&action==="ADD";
+ const errors=[];if(action!=="PRINT"&&!destination)errors.push("Nhập Destination của mạng đích.");else if(destination&&!validIPv4(destination))errors.push("Destination phải là IPv4 hợp lệ.");
+ if((action==="ADD"||action==="CHANGE")&&!mask)errors.push("Cần Subnet Mask của mạng đích.");else if(mask&&prefixFromMask(mask)===null)errors.push("Subnet Mask không hợp lệ hoặc không liên tục.");
+ if((action==="ADD"||action==="CHANGE")&&(!validIPv4(gateway)))errors.push("Gateway mạng nguồn phải là IPv4 hợp lệ.");
+ if(family==="-6"&&(action==="ADD"||action==="CHANGE"))errors.push("Trình tạo hiện chỉ áp dụng ADD/CHANGE IPv4; vẫn có thể phân tích lệnh IPv6.");
+ if(metric&&(!/^\d+$/.test(metric)||Number(metric)<1||Number(metric)>9999))errors.push("Metric phải từ 1 đến 9999.");
+ if(iface&&(!/^\d+$/.test(iface)||Number(iface)<1||Number(iface)>65535))errors.push("IF phải từ 1 đến 65535.");
+ const tokens=["route"];if(persistent)tokens.push("-p");if(family)tokens.push(family);tokens.push(action.toLowerCase());if(destination)tokens.push(destination);
+ if(mask&&action!=="PRINT")tokens.push("mask",mask);
+ if((action==="ADD"||action==="CHANGE")&&gateway)tokens.push(gateway);
+ if(metric&&(action==="ADD"||action==="CHANGE"))tokens.push("metric",metric);
+ if(iface&&(action==="ADD"||action==="CHANGE"))tokens.push("if",iface);
+ return{command:tokens.join(" "),valid:errors.length===0,errors,destination,mask,gateway,metric,iface,persistent,action};
+}
+function updateCommand(){
+ const data=buildCommand();$("command-output").textContent=data.command;$("destination-error").textContent=data.errors.find(error=>error.includes("Destination"))||"";$("mask-error").textContent=data.errors.find(error=>error.includes("Mask"))||"";$("gateway-error").textContent=data.errors.find(error=>error.includes("Gateway"))||"";
+ const details=[];if(data.action==="ADD")details.push(`Thêm tuyến ${data.persistent?"vĩnh viễn":"tạm thời"} tới mạng đích ${data.destination||"?"}/${prefixFromMask(data.mask)??"?"} qua Gateway mạng nguồn ${data.gateway||"?"}${data.iface?" trên IF "+data.iface:" (tự chọn IF theo Gateway)"}.`);
+ else if(data.action==="CHANGE")details.push(`Đổi tuyến tới mạng đích ${data.destination||"?"} sang Gateway mạng nguồn ${data.gateway||"?"}${data.iface?" trên IF "+data.iface:""}.`);
+ else if(data.action==="DELETE")details.push(`Xóa tuyến tới mạng đích ${data.destination||"?"}${data.mask?" với mask "+data.mask:""}.`);
+ else details.push(`Hiển thị bảng định tuyến${data.destination?" lọc theo "+data.destination:""}.`);
+ if(data.errors.length)details.push("Lỗi: "+data.errors.join(" "));
+ $("summary").textContent=details.join(" ");
+ const stats=subnet(data.destination,data.mask);$("subnet-box").classList.toggle("hidden",!stats||data.action==="PRINT");
+ if(stats){$("subnet-grid").innerHTML=`<div><span>Network ID chuẩn (Đích)</span><strong>${stats.network}/${stats.prefix}</strong></div><div><span>Broadcast (Đích)</span><strong>${stats.broadcast}</strong></div><div><span>Dải Host khả dụng</span><strong>${stats.first} – ${stats.last}</strong></div><div><span>Số IP khả dụng</span><strong>${stats.hosts.toLocaleString()}</strong></div>`;
+  if(!stats.exact&&data.action!=="PRINT")$("summary").textContent+=` CẢNH BÁO: Network ID chuẩn là ${stats.network}; Destination đang nhập lệch bit.`}
+ $("summary").classList.toggle("danger-note",data.errors.length>0||Boolean(stats&&!stats.exact&&data.action!=="PRINT"));
+ const parts=data.command.split(" ");$("builder-breakdown").innerHTML=parts.map((token,index)=>{let role=index===0?"Chương trình route":token==="mask"?"Subnet Mask mạng đích":token==="metric"?"Metric":token==="if"?"IF card mạng cục bộ":token.toLowerCase()==="add"||token.toLowerCase()==="change"||token.toLowerCase()==="delete"||token.toLowerCase()==="print"?"Thao tác":index===1&&token==="-p"?"Persistent":index===1&&token.startsWith("-")?"Giao thức IP":token===data.gateway?"Gateway / Next-Hop mạng nguồn":"Tham số mạng đích";return`<div class="break-item"><div class="break-top"><span class="token">${escapeHTML(token)}</span><span class="role">${role}</span></div><div class="desc">${role==="Subnet Mask mạng đích"?"Xác định phạm vi các địa chỉ thuộc mạng đích.":role==="Gateway / Next-Hop mạng nguồn"?"Địa chỉ router thuộc lớp mạng nguồn.":role==="IF card mạng cục bộ"?"Chọn card mạng cục bộ trên máy này.":"Thành phần của lệnh route Windows."}</div></div>`}).join("");
+ return data;
+}
+function renderInterfaces(interfaces){state.interfaces=interfaces||[];const select=$("interface"),selected=select.value;select.innerHTML='<option value="">Tự động chọn theo Gateway</option>'+state.interfaces.map(item=>`<option value="${item.index}">[IF ${escapeHTML(item.index)}] ${escapeHTML(item.alias)} — ${escapeHTML(item.description)}${item.ipv4Address?" ("+escapeHTML(item.ipv4Address)+")":""}</option>`).join("")+'<option value="__manual">Nhập tay IF</option>';if([...select.options].some(option=>option.value===selected))select.value=selected;renderAdapters();updateCommand()}
+function renderAdapters(){const rows=$("adapter-rows");rows.innerHTML=state.interfaces.map(item=>`<tr><td>${escapeHTML(item.index)}</td><td>${escapeHTML(item.alias)}</td><td>${escapeHTML(item.description)}</td><td>${escapeHTML(item.ipv4Address||"-")}</td><td>${escapeHTML(item.macAddress||"-")}</td><td>${escapeHTML(item.gateway||"-")}</td></tr>`).join("");$("adapter-empty").classList.toggle("hidden",state.interfaces.length>0)}
+function renderRoutes(routes){state.routes=routes||[];const body=$("route-rows");body.innerHTML=state.routes.map((route,index)=>{let category=route.category||"Route";let tag=category==="Default Route"?"tag-default":category==="Loopback"||category==="On-link Subnet"?"tag-local":category.includes("Host")?"tag-host":category.includes("Multicast")?"tag-multicast":"";return`<tr class="clickable" data-route="${index}"><td><span class="tag ${tag}">${escapeHTML(category)}</span></td><td>${escapeHTML(route.destination)}</td><td>${escapeHTML(route.mask||"-")}</td><td>${escapeHTML(route.gateway)}</td><td>${escapeHTML(route.interface)}</td><td>${escapeHTML(route.metric)}</td><td>${route.persistent?"-p":"RAM"}</td></tr>`}).join("");$("route-empty").classList.toggle("hidden",state.routes.length>0);body.querySelectorAll("tr").forEach(row=>row.onclick=()=>inspectRoute(state.routes[Number(row.dataset.route)]))}
+function inspectRoute(route){const box=$("route-inspector");box.classList.remove("hidden");box.innerHTML=`<b>${escapeHTML(route.category)}</b> — mạng đích <code>${escapeHTML(route.destination)}</code>, Gateway <code>${escapeHTML(route.gateway)}</code> (mạng nguồn), card <code>${escapeHTML(route.interface)}</code>, metric ${escapeHTML(route.metric)}. ${route.persistent?"Tuyến persistent.":"Tuyến tạm thời."}<div class="toolbar" style="margin-top:9px"><button class="outline small" id="route-change">Tạo lệnh CHANGE</button><button class="danger small" id="route-delete">Tạo lệnh DELETE</button></div>`;
+ $("route-change").onclick=()=>loadRouteToBuilder(route,"CHANGE");$("route-delete").onclick=()=>loadRouteToBuilder(route,"DELETE")}
+function loadRouteToBuilder(route,action){setAction(action);$("destination").value=route.destination;const prefix=prefixFromMask(route.mask||"");if(prefix!==null){$("mask").value=route.mask;$("cidr").value=String(prefix)}$("gateway").value=route.gateway==="On-link"?"0.0.0.0":route.gateway;$("metric").value=route.metric||"";$("persistent").checked=route.persistent;setTab("builder");updateCommand()}
+async function scan(family="ipv4"){if(scanInProgress)return;scanInProgress=true;["scan-now","scan-adapters","scan-v4","scan-all"].forEach(id=>$(id).disabled=true);try{const result=await api("/api/scan?family="+encodeURIComponent(family));renderInterfaces(result.interfaces);renderRoutes(result.routes);$("route-raw").textContent=result.routePrint;$("route-raw").classList.remove("hidden");$("scan-time").textContent=`${result.computer} · ${new Date(result.scannedAt).toLocaleString()} · ${result.routes.length} tuyến`;toast(`Đã quét ${result.interfaces.length} card mạng và ${result.routes.length} tuyến`)}catch(error){toast(error.message,true)}finally{scanInProgress=false;["scan-now","scan-adapters","scan-v4","scan-all"].forEach(id=>$(id).disabled=false)}}
+$("scan-adapters").onclick=()=>scan("ipv4");
+$("scan-v4").onclick=()=>scan("ipv4");$("scan-all").onclick=()=>scan("all");$("scan-now").onclick=()=>scan("ipv4");
+async function parseInput(){const sequence=++parseSequence,source=$("parser-input").value;let parsed;try{parsed=await api("/api/parse",{cmd:source})}catch(error){if(sequence===parseSequence)toast(error.message,true);return null}if(sequence!==parseSequence)return null;state.parsed=parsed;const dangerous=parsed.dangerous||source.split(/\s+/).some(token=>token.toLowerCase()==="-f");$("flush-warning").classList.toggle("hidden",!dangerous);$("parser-summary").textContent=parsed.explanation+(parsed.error?" Lỗi: "+parsed.error:"");const tokens=source.trim().split(/\s+/).filter(Boolean);$("parser-breakdown").innerHTML=tokens.map((token,index)=>{const isFlush=token.toLowerCase()==="-f";const role=isFlush?"NGUY HIỂM — Flush":index===0?"Chương trình":["add","change","delete","print"].includes(token.toLowerCase())?"Hành động":token.toLowerCase()==="-p"?"Tuyến persistent":["-4","-6"].includes(token.toLowerCase())?"Giao thức IP":token.toLowerCase()==="mask"?"Subnet Mask mạng đích":token.toLowerCase()==="metric"?"Metric":token.toLowerCase()==="if"?"IF card mạng cục bộ":"Tham số route";const desc=isFlush?"Xóa toàn bộ bảng định tuyến; thao tác này bị chặn.":role==="Subnet Mask mạng đích"?"Subnet Mask áp dụng cho mạng đích.":role==="IF card mạng cục bộ"?"Chọn card mạng cục bộ trên máy đang cấu hình.":role==="Gateway / Next-Hop mạng nguồn"?"Next-Hop thuộc mạng nguồn.":"Token được phân tích từ lệnh route.";return`<div class="break-item ${isFlush?"bad":""}"><div class="break-top"><span class="token">${escapeHTML(token)}</span><span class="role">${role}</span></div><div class="desc">${desc}</div></div>`}).join("");$("execute-parsed").disabled=dangerous||Boolean(parsed.error);return parsed}
+$("parser-input").addEventListener("input",()=>{clearTimeout(parserTimer);parserTimer=setTimeout(parseInput,120)});$("clear-parser").onclick=()=>{$("parser-input").value="";parseInput()};$("load-builder").onclick=async()=>{const parsed=await parseInput();if(!parsed||!parsed.command?.action){toast("Không thể nạp lệnh chưa có thao tác hợp lệ",true);return}const command=parsed.command;setAction(command.action.toUpperCase());$("destination").value=command.destination||"";$("mask").value=command.mask||"";const prefix=prefixFromMask(command.mask||"");$("cidr").value=prefix===null?"":String(prefix);$("gateway").value=command.gateway||"";$("metric").value=command.metric||"";$("family").value=command.addressFamily||"";$("persistent").checked=command.persistent;const select=$("interface");if(command.interface&&[...select.options].some(option=>option.value===command.interface)){select.value=command.interface}else if(command.interface){select.value="__manual";$("manual-if").value=command.interface;$("manual-if").classList.remove("hidden")}setTab("builder");updateCommand();toast(parsed.dangerous?"Đã nạp; cờ -f đã bị loại bỏ":"Đã nạp sang trình tạo")};
+$("execute-parsed").onclick=async()=>{const parsed=await parseInput();if(!parsed||parsed.error||parsed.dangerous)return;await executeCommand($("parser-input").value)};
+async function executeCommand(command){if(executionInProgress)return;if(!confirm("Bạn muốn thực thi lệnh này trên máy?\n\n"+command))return;executionInProgress=true;["execute","execute-parsed"].forEach(id=>$(id).disabled=true);try{$("exec-output").classList.remove("hidden");$("exec-output").textContent="Đang chờ UAC / thực thi...";const result=await api("/api/exec",{cmd:command});$("exec-output").textContent="> "+result.command+"\n"+(result.output||"(không có output)")+"\n[exit code "+result.exitCode+"]";if(result.exitCode===0){toast("Thực thi thành công");await scan("ipv4")}else toast("Lệnh thất bại (exit "+result.exitCode+")",true)}catch(error){$("exec-output").classList.remove("hidden");$("exec-output").textContent="❌ "+error.message;toast(error.message,true)}finally{executionInProgress=false;["execute","execute-parsed"].forEach(id=>$(id).disabled=false)}}
+$("execute").onclick=()=>{const data=buildCommand();if(!data.valid){toast(data.errors.join(" "),true);return}if(data.action==="ADD"||data.action==="CHANGE"){const stats=subnet(data.destination,data.mask);if(stats&&!stats.exact&&!confirm(`Destination lệch Network ID. Network ID chuẩn là ${stats.network}. Vẫn tiếp tục?`))return}executeCommand(data.command)};
+$("copy-command").onclick=async()=>{const data=buildCommand();if(!data.valid){toast(data.errors.join(" "),true);return}try{await navigator.clipboard.writeText(data.command);toast("Đã copy lệnh")}catch(error){toast("Không thể copy: "+error.message,true)}};
+$("to-parser").onclick=()=>{const data=buildCommand();if(!data.valid){toast(data.errors.join(" "),true);return}$("parser-input").value=data.command;setTab("parser");parseInput()};
+function buildBatch(commands){return["@echo off","net session >nul 2>&1","if %errorLevel% neq 0 (","  powershell -NoProfile -Command \"Start-Process -FilePath '%~f0' -Verb RunAs\"","  exit /b",")",...commands.map(item=>`echo [${String(item.note||"").replace(/[&|<>^%!()\r\n"]/g," ")}]\r\n${item.command}`),"echo Hoan tat.","pause"].join("\r\n")}
+function download(filename,text){const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));link.download=filename;link.click();URL.revokeObjectURL(link.href)}
+$("export-bat").onclick=()=>{const data=buildCommand();if(!data.valid){toast(data.errors.join(" "),true);return}download("windows_route_"+state.action.toLowerCase()+".bat",buildBatch([{command:data.command,note:$("note").value||state.action}]))};
+function renderSaved(){const body=$("saved-rows");$("saved-count").textContent=state.saved.length;body.innerHTML=state.saved.map((item,index)=>`<tr><td>${escapeHTML(item.action)}</td><td>${escapeHTML(item.command)}</td><td>${escapeHTML(item.note)}</td><td><div class="toolbar"><button class="outline small" data-do="copy" data-i="${index}">Copy</button><button class="outline small" data-do="explain" data-i="${index}">Giải nghĩa</button><button class="warn small" data-do="run" data-i="${index}">Chạy</button><button class="danger small" data-do="delete" data-i="${index}">Xóa</button></div></td></tr>`).join("");$("saved-empty").classList.toggle("hidden",state.saved.length>0);body.querySelectorAll("button").forEach(button=>button.onclick=async()=>{const index=Number(button.dataset.i),item=state.saved[index];if(button.dataset.do==="copy"){await navigator.clipboard.writeText(item.command);toast("Đã copy")}else if(button.dataset.do==="explain"){$("parser-input").value=item.command;setTab("parser");parseInput()}else if(button.dataset.do==="run")await executeCommand(item.command);else{state.saved.splice(index,1);renderSaved();await persistConfig()}})}
+async function persistConfig(){state.config.commands=state.saved;state.config.theme=document.documentElement.dataset.theme||"dark";try{await api("/api/config",state.config)}catch(error){toast("Không lưu được config.json: "+error.message,true)}}
+$("save-command").onclick=async()=>{const data=buildCommand();if(!data.valid){toast(data.errors.join(" "),true);return}state.saved.unshift({action:data.action,command:data.command,note:$("note").value.trim()||data.action+" "+(data.destination||"all")});renderSaved();await persistConfig();toast("Đã lưu lệnh vào config.json")};
+$("clear-saved").onclick=async()=>{if(!confirm("Xóa toàn bộ lệnh đã lưu?"))return;state.saved=[];renderSaved();await persistConfig()};
+$("export-all").onclick=()=>{if(!state.saved.length){toast("Danh sách lệnh đã lưu trống",true);return}download("windows_route_saved.bat",buildBatch([...state.saved].reverse()))};
+$("theme-toggle").onclick=async()=>{document.documentElement.dataset.theme=document.documentElement.dataset.theme==="light"?"dark":"light";await persistConfig()};
+$("reset").onclick=()=>{$("destination").value="10.10.0.0";$("mask").value="255.255.0.0";$("cidr").value="16";$("gateway").value="192.168.1.1";$("metric").value="";$("manual-if").value="";$("interface").value="";$("family").value="";$("persistent").checked=true;setAction("ADD")};
+$("quit").onclick=async()=>{if(confirm("Đóng Windows Route Manager?")){try{await api("/api/shutdown",{})}catch(error){toast(error.message,true)}}};
+async function initialize(){try{const ping=await api("/api/ping");state.admin=ping.admin;$("server-status").textContent=ping.admin?"Windows · Administrator":"Windows · UAC khi thực thi";$("admin-status").textContent=ping.admin?"Đang chạy quyền Administrator":"Sẽ hỏi quyền Admin bằng UAC";const config=await api("/api/config");state.config=config;state.saved=config.commands||[];document.documentElement.dataset.theme=config.theme||"dark";renderSaved();updateCommand();await scan("ipv4");await parseInput()}catch(error){$("server-status").textContent="Không kết nối";toast(error.message,true)}}
+initialize();
+})();
+</script>
+</body>
+</html>
